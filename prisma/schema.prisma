@@ -1,0 +1,96 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+
+datasource db {
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+
+model User {
+  id        String    @id @default(uuid())
+  role      Role      @default(DJ)
+  name      String
+  email     String    @unique
+  password  String
+  createdAt DateTime  @default(now()) @map("created_at")
+  djProfile DjProfile?
+  events    Event[]   @relation("OrganizerEvents")
+  bookingsAsDj Booking[] @relation("DjBookings")
+
+  @@map("users")
+}
+
+enum Role {
+  DJ
+  ORGANIZER
+}
+
+enum EventStatus {
+  OPEN
+  BOOKED
+  COMPLETED
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CONFIRMED
+  COMPLETED
+}
+
+model DjProfile {
+  id                  String   @id @default(uuid())
+  userId              String   @unique @map("user_id")
+  genre               String?
+  hourlyRate          Float?   @map("hourly_rate")
+  bio                 String?
+  latitude            Float?
+  longitude           Float?
+  photoUrl            String?  @map("photo_url")
+  availabilityCalendar Json?   @map("availability_calendar")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  user                User     @relation(fields: [userId], references: [id])
+
+  @@map("dj_profiles")
+}
+
+model Event {
+  id          String      @id @default(uuid())
+  organizerId String      @map("organizer_id")
+  name        String
+  date        DateTime
+  budget      Float
+  latitude    Float
+  longitude   Float
+  location    String?
+  description String?
+  status      EventStatus @default(OPEN)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  organizer   User        @relation("OrganizerEvents", fields: [organizerId], references: [id])
+  bookings    Booking[]   @relation("EventBookings")
+
+  @@map("events")
+}
+
+model Booking {
+  id          String        @id @default(uuid())
+  eventId     String        @map("event_id")
+  djId        String        @map("dj_id")
+  status      BookingStatus @default(PENDING)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  event       Event         @relation("EventBookings", fields: [eventId], references: [id])
+  dj          User          @relation("DjBookings", fields: [djId], references: [id])
+
+  @@map("bookings")
+}
